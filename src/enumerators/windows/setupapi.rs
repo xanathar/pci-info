@@ -10,6 +10,7 @@ use windows::Win32::Foundation::HWND;
 use windows::Win32::System::Registry::*;
 
 use super::common::*;
+use crate::enumerators::windows_location::{decode_pci_location, parse_location_information};
 use crate::PciDeviceEnumerationError;
 use crate::PciLocation;
 use crate::{pci_info::PciInfo, PciInfoError};
@@ -50,6 +51,14 @@ impl RegistryProperty {
             Self::Strings(s) => Ok(s),
             v => Err(PciInfoError::ParseError(
                 format!("Expected string, found '{v:?}'").into(),
+            )),
+        }
+    }
+    fn into_int(self) -> Result<u32, PciInfoError> {
+        match self {
+            Self::Int(v) => Ok(v),
+            v => Err(PciInfoError::ParseError(
+                format!("Expected integer, found '{v:?}'").into(),
             )),
         }
     }
@@ -243,41 +252,35 @@ unsafe fn enumerate_device(
     }
 
     de.location
-        .try_replace(parse_pci_location(device_info_set, device_info_data));
+        .try_replace(read_pci_location(device_info_set, device_info_data));
 
     Ok(Some(de))
 }
 
-unsafe fn parse_pci_location(
+unsafe fn read_pci_location(
     device_info_set: setupapi::HDEVINFO,
     device_info_data: setupapi::SP_DEVINFO_DATA,
 ) -> Result<PciLocation, PciInfoError> {
-    let sloc = read_device_property(
-        device_info_set,
-        device_info_data,
-        setupapi::SPDRP_LOCATION_INFORMATION,
-    )?
-    .into_string()?;
-    let s: String = sloc
-        .chars()
-        .filter(|c| c.is_ascii_digit() || *c == ',')
-        .collect();
+    read_numeric_pci_location(device_info_set, device_info_data).or_else(|_| {
+        let sloc = read_device_property(
+            device_info_set,
+            device_info_data,
+            setupapi::SPDRP_LOCATION_INFORMATION,
+        )?
+        .into_string()?;
+        parse_location_information(&sloc)
+    })
+}
 
-    let parts = s
-        .split(',')
-        .filter_map(|s| s.parse::<u8>().ok())
-        .collect::<Vec<_>>();
+unsafe fn read_numeric_pci_location(
+    device_info_set: setupapi::HDEVINFO,
+    device_info_data: setupapi::SP_DEVINFO_DATA,
+) -> Result<PciLocation, PciInfoError> {
+    let bus_number =
+        read_device_property(device_info_set, device_info_data, setupapi::SPDRP_BUSNUMBER)?
+            .into_int()?;
+    let address = read_device_property(device_info_set, device_info_data, setupapi::SPDRP_ADDRESS)?
+        .into_int()?;
 
-    if parts.len() == 3 {
-        PciLocation::with_bdf(parts[0], parts[1], parts[2])
-    } else {
-        Err(PciInfoError::ParseError(
-            format!(
-                "Expected 3 integer elements in pci location, found {} in '{}'",
-                parts.len(),
-                sloc
-            )
-            .into(),
-        ))
-    }
+    decode_pci_location(bus_number, address)
 }
