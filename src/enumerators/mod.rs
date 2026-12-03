@@ -17,7 +17,7 @@
 //! [`LinuxProcFsPciEnumerator::Exhaustive`]<sup>5</sup>           | Linux   | ✅ | ✅             | ✅ | ✅ | ✅ | ✅ | ✅
 //! [`SolarisDevInfoPciEnumerator`]                   | Solaris | ✅ | ✅<sup>2</sup> | ✅ | ✅ | ✅ | ❌ | ✅
 //! [`MacOsIoKitPciEnumerator`]<sup>3</sup>            | macOS   | ✅ | ⚠️<sup>1, 2</sup> | ✅ | ✅ | ✅ | ❌ | ❌
-//! [`WindowsSetupApiPciEnumerator`]                   | Windows | ✅ | ⚠️<sup>1, 2</sup> | ✅ | ✅ | ✅ | ❌ | ❌
+//! [`WindowsSetupApiPciEnumerator`]                   | Windows | ✅ | ✅ | ✅ | ✅ | ✅ | ❌ | ❌
 //! [`WindowsWmiPciEnumerator`]<sup>4</sup>            | Windows | ✅ | ❌ | ✅ | ✅ | ✅ | ❌ | ❌
 //!
 //! Notes:
@@ -34,6 +34,8 @@ use crate::{pci_info::PciInfo, PciInfoError};
 mod windows;
 #[cfg(any(doc, target_os = "windows"))]
 pub use windows::*;
+#[cfg(any(target_os = "windows", test))]
+mod windows_location;
 
 #[cfg(any(doc, target_os = "macos"))]
 mod macos;
