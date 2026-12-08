@@ -2,7 +2,7 @@
 
 ![CI](https://github.com/xanathar/pci-info/actions/workflows/CI-Rust-Stable.yml/badge.svg) ![Crates.io](https://img.shields.io/crates/v/pci-info) ![docs.rs](https://img.shields.io/docsrs/pci-info) ![Crates.io](https://img.shields.io/crates/d/pci-info) ![Crates.io](https://img.shields.io/crates/l/pci-info)
 
-The `pci-info` crate provides a simple API to enumerate PCI devices across "desktop" operating systems (Linux, Windows, MacOS, FreeBSD, DragonFly BSD, illumos, Haiku, with more to be added), or to parse PCI headers from files or memory buffers.
+The `pci-info` crate provides a simple API to enumerate PCI devices across "desktop" operating systems (Linux, Windows, MacOS, FreeBSD, DragonFly BSD, illumos, Oracle Solaris, Haiku, with more to be added), or to parse PCI headers from files or memory buffers.
 
 It supports parsing of PCI metadata and availability of the various fields (including possibly the entire standard PCI configuration space of a device); the level of support is subject to the capabilities of the enumerator in use.
 
@@ -13,7 +13,7 @@ PCI device classes, subclassses and interface functions are optionally exposed a
 PCI vendor and device ids are kept as `u16` and have to be manually interpreted or transformed into strings using other crates; the publicly available list of PCI vendors and devices is intentionally not included to contain the crate size (the complete list is large) and to avoid licensing issues (this crate being MIT+Apache dual licensed, the list being GPL+BSD dual licensed).
 
 ## Summary of provided features
-- Enumeration of devices using OS usermode APIs on Windows, Linux, macOS, FreeBSD, DragonFly BSD, illumos and Haiku, with more platforms to be added. See the `PciInfo` type.
+- Enumeration of devices using OS usermode APIs on Windows, Linux, macOS, FreeBSD, DragonFly BSD, illumos, Oracle Solaris and Haiku, with more platforms to be added. See the `PciInfo` type.
 - Parsing of PCI headers starting from byte arrays of the PCI configuration space. See the `pci_headers` module.
 - Parsing of PCI device classes, subclasses and interface-functions from their codes. See the `pci_enums` module.
 
@@ -156,6 +156,7 @@ LinuxProcFsPciEnumerator(Fastest)<sup>5</sup>              | Linux   | ✅ | ✅
 LinuxProcFsPciEnumerator(HeadersOnly)<sup>5</sup>          | Linux   | ✅ | ✅<sup>2</sup> | ✅ | ✅ | ✅ | ❌ | ❌
 LinuxProcFsPciEnumerator(SkipNoncommonHeaders)<sup>5</sup> | Linux   | ✅ | ✅<sup>2</sup> | ✅ | ✅ | ❌ | ✅ | ✅
 LinuxProcFsPciEnumerator(Exhaustive)<sup>5</sup>           | Linux   | ✅ | ✅<sup>2</sup> | ✅ | ✅ | ✅ | ✅ | ✅
+SolarisDevInfoPciEnumerator                    | Solaris | ✅ | ✅<sup>2</sup> | ✅ | ✅ | ✅ | ❌ | ✅
 MacOsIoKitPciEnumerator<sup>3</sup>            | macOS   | ✅ | ⚠️<sup>1, 2</sup> | ✅ | ✅ | ✅ | ❌ | ❌
 WindowsSetupApiPciEnumerator                   | Windows | ✅ | ⚠️<sup>1, 2</sup> | ✅ | ✅ | ✅ | ❌ | ❌
 WindowsWmiPciEnumerator<sup>4</sup>            | Windows | ✅ | ❌ | ✅ | ✅ | ✅ | ❌ | ❌
@@ -183,6 +184,7 @@ Crate feature | Default | Description
 
 ### 0.5.0
 - Added PCI enumerator for illumos (`IllumosDevInfoPciEnumerator`, based on `libdevinfo`)
+- Added PCI enumerator for Oracle Solaris (`SolarisDevInfoPciEnumerator`, sharing the illumos `libdevinfo` implementation)
 - Added PCI enumerator for Haiku (`HaikuPciEnumerator`, based on the device manager and the `poke` driver)
 - Added PCI enumerator for DragonFly BSD (`DragonFlyBsdDevPciEnumerator`, sharing the FreeBSD `/dev/pci` implementation)
 - `FreeBsdDevPciEnumerator` now reports `None` instead of an empty string as the OS driver of devices with no driver attached

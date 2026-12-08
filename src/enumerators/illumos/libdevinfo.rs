@@ -3,6 +3,9 @@
 // - https://illumos.org/man/3DEVINFO/di_init
 // - https://illumos.org/man/3DEVINFO/di_prop_lookup_bytes
 // - IEEE 1275 PCI bus binding, for the meaning of the `reg` property
+//
+// Oracle Solaris 11.4 declares the same constants and functions, in
+// <libdevinfo.h>, <sys/devinfo_impl.h> and <sys/ddipropdefs.h>.
 
 use std::ffi::{c_char, c_int, c_uint, c_ulong, c_void, CStr};
 use std::io;

@@ -19,6 +19,7 @@ TARGETS=( \
 'i686-unknown-linux-gnu' \
 'i686-unknown-freebsd' \
 'x86_64-unknown-illumos' \
+'x86_64-pc-solaris' \
 )
 
 export RUSTFLAGS="-D warnings"

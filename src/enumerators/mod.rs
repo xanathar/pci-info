@@ -15,6 +15,7 @@
 //! [`LinuxProcFsPciEnumerator::HeadersOnly`]<sup>5</sup>          | Linux   | ✅ | ✅<sup>2</sup> | ✅ | ✅ | ✅ | ❌ | ❌
 //! [`LinuxProcFsPciEnumerator::SkipNoncommonHeaders`]<sup>5</sup> | Linux   | ✅ | ✅<sup>2</sup> | ✅ | ✅ | ❌ | ✅ | ✅
 //! [`LinuxProcFsPciEnumerator::Exhaustive`]<sup>5</sup>           | Linux   | ✅ | ✅<sup>2</sup> | ✅ | ✅ | ✅ | ✅ | ✅
+//! [`SolarisDevInfoPciEnumerator`]                   | Solaris | ✅ | ✅<sup>2</sup> | ✅ | ✅ | ✅ | ❌ | ✅
 //! [`MacOsIoKitPciEnumerator`]<sup>3</sup>            | macOS   | ✅ | ⚠️<sup>1, 2</sup> | ✅ | ✅ | ✅ | ❌ | ❌
 //! [`WindowsSetupApiPciEnumerator`]                   | Windows | ✅ | ⚠️<sup>1, 2</sup> | ✅ | ✅ | ✅ | ❌ | ❌
 //! [`WindowsWmiPciEnumerator`]<sup>4</sup>            | Windows | ✅ | ❌ | ✅ | ✅ | ✅ | ❌ | ❌
@@ -49,9 +50,9 @@ mod freebsd;
 #[cfg(any(doc, target_os = "freebsd", target_os = "dragonfly"))]
 pub use freebsd::*;
 
-#[cfg(any(doc, target_os = "illumos"))]
+#[cfg(any(doc, target_os = "illumos", target_os = "solaris"))]
 mod illumos;
-#[cfg(any(doc, target_os = "illumos"))]
+#[cfg(any(doc, target_os = "illumos", target_os = "solaris"))]
 pub use illumos::*;
 
 #[cfg(any(doc, target_os = "haiku"))]
@@ -87,6 +88,9 @@ pub fn default_pci_enumerator() -> Result<impl PciEnumerator, PciInfoError> {
     #[cfg(target_os = "illumos")]
     return Ok(IllumosDevInfoPciEnumerator);
 
+    #[cfg(target_os = "solaris")]
+    return Ok(SolarisDevInfoPciEnumerator);
+
     #[cfg(target_os = "haiku")]
     return Ok(HaikuPciEnumerator::Exhaustive);
 
@@ -97,6 +101,7 @@ pub fn default_pci_enumerator() -> Result<impl PciEnumerator, PciInfoError> {
         target_os = "freebsd",
         target_os = "dragonfly",
         target_os = "illumos",
+        target_os = "solaris",
         target_os = "haiku"
     )))]
     Err::<InvalidPciEnumerator, PciInfoError>(PciInfoError::NoDefaultPciEnumeratorForPlatform)
