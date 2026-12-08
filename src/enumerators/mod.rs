@@ -7,6 +7,7 @@
 //! Enumerator                                     | Platforms | PCI id | PCI location | Revision | Device class | PCI subsystem | Assigned IRQ | OS driver
 //! ---------------------------------------------- | --------- | ------ | ------------ | -------- | ------------ | ----------------- | ------------ | ----------
 //! [`FreeBsdDevPciEnumerator`]                        | FreeBSD | ✅ | ✅             | ✅ | ✅ | ✅ | ❌ | ✅
+//! [`IllumosDevInfoPciEnumerator`]                   | illumos | ✅ | ✅<sup>2</sup> | ✅ | ✅ | ✅ | ❌ | ✅
 //! [`LinuxProcFsPciEnumerator::Fastest`]<sup>5</sup>              | Linux   | ✅ | ✅<sup>2</sup> | ❌ | ❌ | ❌ | ✅ | ✅
 //! [`LinuxProcFsPciEnumerator::HeadersOnly`]<sup>5</sup>          | Linux   | ✅ | ✅<sup>2</sup> | ✅ | ✅ | ✅ | ❌ | ❌
 //! [`LinuxProcFsPciEnumerator::SkipNoncommonHeaders`]<sup>5</sup> | Linux   | ✅ | ✅<sup>2</sup> | ✅ | ✅ | ❌ | ✅ | ✅
@@ -44,6 +45,11 @@ mod freebsd;
 #[cfg(any(doc, target_os = "freebsd"))]
 pub use freebsd::*;
 
+#[cfg(any(doc, target_os = "illumos"))]
+mod illumos;
+#[cfg(any(doc, target_os = "illumos"))]
+pub use illumos::*;
+
 /// A trait that is implemented by all types able to enumerate PCI
 /// devices.
 pub trait PciEnumerator {
@@ -66,11 +72,15 @@ pub fn default_pci_enumerator() -> Result<impl PciEnumerator, PciInfoError> {
     #[cfg(target_os = "linux")]
     return Ok(LinuxProcFsPciEnumerator::Exhaustive);
 
+    #[cfg(target_os = "illumos")]
+    return Ok(IllumosDevInfoPciEnumerator);
+
     #[cfg(not(any(
         target_os = "macos",
         target_os = "linux",
         target_os = "windows",
-        target_os = "freebsd"
+        target_os = "freebsd",
+        target_os = "illumos"
     )))]
     Err::<InvalidPciEnumerator, PciInfoError>(PciInfoError::NoDefaultPciEnumeratorForPlatform)
 }

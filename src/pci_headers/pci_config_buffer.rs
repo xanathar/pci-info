@@ -11,7 +11,7 @@ impl<'a> PciConfigBuffer<'a> {
     const REGISTER_SIZE: usize = std::mem::size_of::<u32>();
 
     pub fn new(bytes: &'a [u8], offset: usize) -> Self {
-        assert!(offset % Self::REGISTER_SIZE == 0);
+        assert!(offset.is_multiple_of(Self::REGISTER_SIZE));
 
         Self { bytes, offset }
     }
