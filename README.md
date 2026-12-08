@@ -182,6 +182,9 @@ Crate feature | Default | Description
 
 # Change log
 
+### 0.5.1
+- Updated dependencies
+
 ### 0.5.0
 - Rust version increased to 1.90
 - Added PCI enumerator for illumos (`IllumosDevInfoPciEnumerator`, based on `libdevinfo`)
