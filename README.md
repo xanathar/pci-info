@@ -183,6 +183,7 @@ Crate feature | Default | Description
 ### 0.5.0
 - Added PCI enumerator for illumos (`IllumosDevInfoPciEnumerator`, based on `libdevinfo`)
 - Added PCI enumerator for Haiku (`HaikuPciEnumerator`, based on the device manager and the `poke` driver)
+- Fixed LinuxProcFsPciEnumerator reporting every device as segment 0000 on systems with multiple PCI segments
 
 ### 0.4.0
 - Fixed #14 (capabilities offset wrong, thanks meithecatte@)
