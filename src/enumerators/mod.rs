@@ -7,6 +7,8 @@
 //! Enumerator                                     | Platforms | PCI id | PCI location | Revision | Device class | PCI subsystem | Assigned IRQ | OS driver
 //! ---------------------------------------------- | --------- | ------ | ------------ | -------- | ------------ | ----------------- | ------------ | ----------
 //! [`FreeBsdDevPciEnumerator`]                        | FreeBSD | ✅ | ✅             | ✅ | ✅ | ✅ | ❌ | ✅
+//! [`HaikuPciEnumerator::DeviceManager`]             | Haiku   | ✅ | ✅             | ❌ | ✅ | ❌ | ❌ | ✅
+//! [`HaikuPciEnumerator::Exhaustive`]<sup>6</sup>     | Haiku   | ✅ | ✅             | ✅ | ✅ | ✅ | ❌ | ✅
 //! [`IllumosDevInfoPciEnumerator`]                   | illumos | ✅ | ✅<sup>2</sup> | ✅ | ✅ | ✅ | ❌ | ✅
 //! [`LinuxProcFsPciEnumerator::Fastest`]<sup>5</sup>              | Linux   | ✅ | ✅<sup>2</sup> | ❌ | ❌ | ❌ | ✅ | ✅
 //! [`LinuxProcFsPciEnumerator::HeadersOnly`]<sup>5</sup>          | Linux   | ✅ | ✅<sup>2</sup> | ✅ | ✅ | ✅ | ❌ | ❌
@@ -22,6 +24,7 @@
 //! - (3) = Apparently most of the devices in Apple silicon Macs are not PCI/PCIe. As such PCI enumeration on Apple silicon computers return quite a short list.
 //! - (4) = Usage of the `WindowsWmiPciEnumerator` requires enabling the optional `enum_win32_wmi` feature.
 //! - (5) = This enumerator can also run on a copy of the `proc` file system to perform offline enumeration for tests or forensics.
+//! - (6) = Revision, PCI subsystem and PCI headers are read through the `/dev/misc/poke` driver, and only for devices in PCI domain 0.
 
 use crate::{pci_info::PciInfo, PciInfoError};
 
@@ -50,6 +53,11 @@ mod illumos;
 #[cfg(any(doc, target_os = "illumos"))]
 pub use illumos::*;
 
+#[cfg(any(doc, target_os = "haiku"))]
+mod haiku;
+#[cfg(any(doc, target_os = "haiku"))]
+pub use haiku::*;
+
 /// A trait that is implemented by all types able to enumerate PCI
 /// devices.
 pub trait PciEnumerator {
@@ -75,12 +83,16 @@ pub fn default_pci_enumerator() -> Result<impl PciEnumerator, PciInfoError> {
     #[cfg(target_os = "illumos")]
     return Ok(IllumosDevInfoPciEnumerator);
 
+    #[cfg(target_os = "haiku")]
+    return Ok(HaikuPciEnumerator::Exhaustive);
+
     #[cfg(not(any(
         target_os = "macos",
         target_os = "linux",
         target_os = "windows",
         target_os = "freebsd",
-        target_os = "illumos"
+        target_os = "illumos",
+        target_os = "haiku"
     )))]
     Err::<InvalidPciEnumerator, PciInfoError>(PciInfoError::NoDefaultPciEnumeratorForPlatform)
 }
