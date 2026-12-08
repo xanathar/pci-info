@@ -6,6 +6,7 @@
 //!
 //! Enumerator                                     | Platforms | PCI id | PCI location | Revision | Device class | PCI subsystem | Assigned IRQ | OS driver
 //! ---------------------------------------------- | --------- | ------ | ------------ | -------- | ------------ | ----------------- | ------------ | ----------
+//! [`DragonFlyBsdDevPciEnumerator`]                   | DragonFly BSD | ✅ | ✅       | ✅ | ✅ | ✅ | ❌ | ✅
 //! [`FreeBsdDevPciEnumerator`]                        | FreeBSD | ✅ | ✅             | ✅ | ✅ | ✅ | ❌ | ✅
 //! [`HaikuPciEnumerator::DeviceManager`]             | Haiku   | ✅ | ✅             | ❌ | ✅ | ❌ | ❌ | ✅
 //! [`HaikuPciEnumerator::Exhaustive`]<sup>6</sup>     | Haiku   | ✅ | ✅             | ✅ | ✅ | ✅ | ❌ | ✅
@@ -43,9 +44,9 @@ mod linux;
 #[cfg(any(doc, target_os = "linux"))]
 pub use linux::*;
 
-#[cfg(any(doc, target_os = "freebsd"))]
+#[cfg(any(doc, target_os = "freebsd", target_os = "dragonfly"))]
 mod freebsd;
-#[cfg(any(doc, target_os = "freebsd"))]
+#[cfg(any(doc, target_os = "freebsd", target_os = "dragonfly"))]
 pub use freebsd::*;
 
 #[cfg(any(doc, target_os = "illumos"))]
@@ -77,6 +78,9 @@ pub fn default_pci_enumerator() -> Result<impl PciEnumerator, PciInfoError> {
     #[cfg(target_os = "freebsd")]
     return Ok(FreeBsdDevPciEnumerator);
 
+    #[cfg(target_os = "dragonfly")]
+    return Ok(DragonFlyBsdDevPciEnumerator);
+
     #[cfg(target_os = "linux")]
     return Ok(LinuxProcFsPciEnumerator::Exhaustive);
 
@@ -91,6 +95,7 @@ pub fn default_pci_enumerator() -> Result<impl PciEnumerator, PciInfoError> {
         target_os = "linux",
         target_os = "windows",
         target_os = "freebsd",
+        target_os = "dragonfly",
         target_os = "illumos",
         target_os = "haiku"
     )))]
