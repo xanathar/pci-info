@@ -10,6 +10,7 @@
 //! [`FreeBsdDevPciEnumerator`]                        | FreeBSD | ✅ | ✅             | ✅ | ✅ | ✅ | ❌ | ✅
 //! [`HaikuPciEnumerator::DeviceManager`]             | Haiku   | ✅ | ✅             | ❌ | ✅ | ❌ | ❌ | ✅
 //! [`HaikuPciEnumerator::Exhaustive`]<sup>6</sup>     | Haiku   | ✅ | ✅             | ✅ | ✅ | ✅ | ❌ | ✅
+//! [`HurdPciArbiterPciEnumerator`]<sup>7</sup>      | GNU/Hurd | ✅ | ✅            | ✅ | ✅ | ✅ | ❌ | ❌
 //! [`IllumosDevInfoPciEnumerator`]                   | illumos | ✅ | ✅<sup>2</sup> | ✅ | ✅ | ✅ | ❌ | ✅
 //! [`LinuxProcFsPciEnumerator::Fastest`]<sup>5</sup>              | Linux   | ✅ | ✅<sup>2</sup> | ❌ | ❌ | ❌ | ✅ | ✅
 //! [`LinuxProcFsPciEnumerator::HeadersOnly`]<sup>5</sup>          | Linux   | ✅ | ✅<sup>2</sup> | ✅ | ✅ | ✅ | ❌ | ❌
@@ -27,6 +28,7 @@
 //! - (4) = Usage of the `WindowsWmiPciEnumerator` requires enabling the optional `enum_win32_wmi` feature.
 //! - (5) = This enumerator can also run on a copy of the `proc` file system to perform offline enumeration for tests or forensics.
 //! - (6) = Revision, PCI subsystem and PCI headers are read through the `/dev/misc/poke` driver, and only for devices in PCI domain 0.
+//! - (7) = By default only root can read the PCI configuration space on GNU/Hurd; for other users every device is reported as an error carrying its PCI location.
 
 use crate::{pci_info::PciInfo, PciInfoError};
 
@@ -54,6 +56,11 @@ pub use freebsd::*;
 mod illumos;
 #[cfg(any(doc, target_os = "illumos", target_os = "solaris"))]
 pub use illumos::*;
+
+#[cfg(any(doc, test, target_os = "hurd"))]
+mod hurd;
+#[cfg(any(doc, target_os = "hurd"))]
+pub use hurd::*;
 
 #[cfg(any(doc, target_os = "haiku"))]
 mod haiku;
@@ -94,6 +101,9 @@ pub fn default_pci_enumerator() -> Result<impl PciEnumerator, PciInfoError> {
     #[cfg(target_os = "haiku")]
     return Ok(HaikuPciEnumerator::Exhaustive);
 
+    #[cfg(target_os = "hurd")]
+    return Ok(HurdPciArbiterPciEnumerator);
+
     #[cfg(not(any(
         target_os = "macos",
         target_os = "linux",
@@ -102,7 +112,8 @@ pub fn default_pci_enumerator() -> Result<impl PciEnumerator, PciInfoError> {
         target_os = "dragonfly",
         target_os = "illumos",
         target_os = "solaris",
-        target_os = "haiku"
+        target_os = "haiku",
+        target_os = "hurd"
     )))]
     Err::<InvalidPciEnumerator, PciInfoError>(PciInfoError::NoDefaultPciEnumeratorForPlatform)
 }

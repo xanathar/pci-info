@@ -2,7 +2,7 @@
 
 ![CI](https://github.com/xanathar/pci-info/actions/workflows/CI-Rust-Stable.yml/badge.svg) ![Crates.io](https://img.shields.io/crates/v/pci-info) ![docs.rs](https://img.shields.io/docsrs/pci-info) ![Crates.io](https://img.shields.io/crates/d/pci-info) ![Crates.io](https://img.shields.io/crates/l/pci-info)
 
-The `pci-info` crate provides a simple API to enumerate PCI devices across "desktop" operating systems (Linux, Windows, MacOS, FreeBSD, DragonFly BSD, illumos, Oracle Solaris, Haiku, with more to be added), or to parse PCI headers from files or memory buffers.
+The `pci-info` crate provides a simple API to enumerate PCI devices across "desktop" operating systems (Linux, Windows, MacOS, FreeBSD, DragonFly BSD, illumos, Oracle Solaris, Haiku, GNU/Hurd, with more to be added), or to parse PCI headers from files or memory buffers.
 
 It supports parsing of PCI metadata and availability of the various fields (including possibly the entire standard PCI configuration space of a device); the level of support is subject to the capabilities of the enumerator in use.
 
@@ -13,7 +13,7 @@ PCI device classes, subclassses and interface functions are optionally exposed a
 PCI vendor and device ids are kept as `u16` and have to be manually interpreted or transformed into strings using other crates; the publicly available list of PCI vendors and devices is intentionally not included to contain the crate size (the complete list is large) and to avoid licensing issues (this crate being MIT+Apache dual licensed, the list being GPL+BSD dual licensed).
 
 ## Summary of provided features
-- Enumeration of devices using OS usermode APIs on Windows, Linux, macOS, FreeBSD, DragonFly BSD, illumos, Oracle Solaris and Haiku, with more platforms to be added. See the `PciInfo` type.
+- Enumeration of devices using OS usermode APIs on Windows, Linux, macOS, FreeBSD, DragonFly BSD, illumos, Oracle Solaris, Haiku and GNU/Hurd, with more platforms to be added. See the `PciInfo` type.
 - Parsing of PCI headers starting from byte arrays of the PCI configuration space. See the `pci_headers` module.
 - Parsing of PCI device classes, subclasses and interface-functions from their codes. See the `pci_enums` module.
 
@@ -151,6 +151,7 @@ DragonFlyBsdDevPciEnumerator                   | DragonFly BSD | ✅ | ✅      
 FreeBsdDevPciEnumerator                        | FreeBSD | ✅ | ✅             | ✅ | ✅ | ✅ | ❌ | ✅
 HaikuPciEnumerator(DeviceManager)              | Haiku   | ✅ | ✅             | ❌ | ✅ | ❌ | ❌ | ✅
 HaikuPciEnumerator(Exhaustive)<sup>6</sup>     | Haiku   | ✅ | ✅             | ✅ | ✅ | ✅ | ❌ | ✅
+HurdPciArbiterPciEnumerator<sup>7</sup>        | GNU/Hurd | ✅ | ✅            | ✅ | ✅ | ✅ | ❌ | ❌
 IllumosDevInfoPciEnumerator                    | illumos | ✅ | ✅<sup>2</sup> | ✅ | ✅ | ✅ | ❌ | ✅
 LinuxProcFsPciEnumerator(Fastest)<sup>5</sup>              | Linux   | ✅ | ✅<sup>2</sup> | ❌ | ❌ | ❌ | ✅ | ✅
 LinuxProcFsPciEnumerator(HeadersOnly)<sup>5</sup>          | Linux   | ✅ | ✅<sup>2</sup> | ✅ | ✅ | ✅ | ❌ | ❌
@@ -168,6 +169,7 @@ Notes:
 - (4) = Usage of the `WindowsWmiPciEnumerator` requires enabling the optional `enum_win32_wmi` feature.
 - (5) = This enumerator can also run on a copy of the `proc` file system to perform offline enumeration for tests or forensics.
 - (6) = Revision, PCI subsystem and PCI headers are read through the `/dev/misc/poke` driver, and only for devices in PCI domain 0.
+- (7) = By default only root can read the PCI configuration space on GNU/Hurd; for other users every device is reported as an error carrying its PCI location.
 
 # Features
 
@@ -185,6 +187,7 @@ Crate feature | Default | Description
 ### 0.5.0
 - Added PCI enumerator for illumos (`IllumosDevInfoPciEnumerator`, based on `libdevinfo`)
 - Added PCI enumerator for Oracle Solaris (`SolarisDevInfoPciEnumerator`, sharing the illumos `libdevinfo` implementation)
+- Added PCI enumerator for GNU/Hurd (`HurdPciArbiterPciEnumerator`, based on the `pci-arbiter` translator). Needs root to work.
 - Added PCI enumerator for Haiku (`HaikuPciEnumerator`, based on the device manager and the `poke` driver)
 - Added PCI enumerator for DragonFly BSD (`DragonFlyBsdDevPciEnumerator`, sharing the FreeBSD `/dev/pci` implementation)
 - `FreeBsdDevPciEnumerator` now reports `None` instead of an empty string as the OS driver of devices with no driver attached
