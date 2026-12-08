@@ -12,7 +12,8 @@ pub enum LinuxProcFsPciEnumerator {
     /// Enumerates the PCI devices in the fastest way possible,
     /// returning only PCI locations, vendor and device ids and
     /// some OS related data. Data is read from the `/proc/bus/pci/devices`
-    /// file.
+    /// file, or from `/sys/bus/pci/devices` if there are devices outside
+    /// PCI segment 0 (the `devices` file does not report segments).
     Fastest,
     /// Enumerates the PCI devices using only the PCI configuration
     /// contained in `/proc/bus/pci` subdirectories. Does not parse
@@ -35,9 +36,16 @@ impl crate::PciEnumerator for LinuxProcFsPciEnumerator {
     fn enumerate_pci(self) -> Result<PciInfo, PciInfoError> {
         let (read_headers, read_extended_headers, read_device_file) = self.into_arguments();
         let path = PathBuf::from("/proc/bus");
+        let sysfs_path = PathBuf::from("/sys/bus/pci/devices");
 
         #[cfg(target_os = "linux")]
-        proc_fs::enumerate_pci(path, read_headers, read_extended_headers, read_device_file)
+        proc_fs::enumerate_pci(
+            path,
+            Some(sysfs_path),
+            read_headers,
+            read_extended_headers,
+            read_device_file,
+        )
     }
 }
 
@@ -45,6 +53,10 @@ impl LinuxProcFsPciEnumerator {
     /// Creates an enumerator that enumerates PCI devices reading from a copy of the
     /// `/proc/bus/pci` subdirectory. `path` should point to a directory that contains
     /// a `pci/` subdirectory in it.
+    ///
+    /// The copy cannot carry the sysfs data that is needed for devices outside PCI
+    /// segment 0: if the copy contains any, the IRQ and OS driver are reported as
+    /// errors, and [`LinuxProcFsPciEnumerator::Fastest`] fails.
     pub fn with_custom_path<P>(self, path: P) -> CustomPathLinuxProcFsPciEnumerator
     where
         P: AsRef<std::path::Path>,
@@ -85,6 +97,7 @@ impl crate::PciEnumerator for CustomPathLinuxProcFsPciEnumerator {
         #[cfg(target_os = "linux")]
         proc_fs::enumerate_pci(
             self.path,
+            None,
             self.read_headers,
             self.read_extended_headers,
             self.read_device_file,
@@ -111,6 +124,10 @@ test_enumerator!(
 test_enumerator!(
     LinuxProcFsPciEnumeratorExhaustiveAmd64,
     LinuxProcFsPciEnumerator::Exhaustive.with_custom_path("test-data/linux/amd64")
+);
+test_enumerator!(
+    LinuxProcFsPciEnumeratorExhaustiveS390x,
+    LinuxProcFsPciEnumerator::Exhaustive.with_custom_path("test-data/linux/s390x")
 );
 test_enumerator!(
     LinuxProcFsPciEnumeratorExhaustiveAarch64,
