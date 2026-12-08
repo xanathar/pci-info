@@ -1,4 +1,7 @@
 // See https://man.freebsd.org/cgi/man.cgi?query=pci&sektion=4&manpath=freebsd-release-ports
+//
+// DragonFly BSD declares the same structures and ioctl in <sys/pciio.h>, see
+// https://github.com/DragonFlyBSD/DragonFlyBSD/blob/v6.4.2/sys/sys/pciio.h
 
 use std::{ffi::CStr, fs::File, io, os::fd::AsRawFd};
 
@@ -143,7 +146,8 @@ pub(super) unsafe fn enumerate_devices() -> Result<PciInfo, PciInfoError> {
 
                 dev.pd_name[MAX_NAME_LEN] = 0;
                 let name = CStr::from_bytes_until_nul(&dev.pd_name).unwrap();
-                let name = name.to_string_lossy().into_owned();
+                // devices with no driver attached have an empty name
+                let name = Some(name.to_string_lossy().into_owned()).filter(|n| !n.is_empty());
 
                 pci_info.push_device(PciDevice::new(
                     dev.pc_vendor,
@@ -162,7 +166,7 @@ pub(super) unsafe fn enumerate_devices() -> Result<PciInfo, PciInfoError> {
                         device_class: PropertyResult::with_val(dev.pc_class),
                         device_subclass: PropertyResult::with_val(dev.pc_subclass),
                         device_iface: PropertyResult::with_val(dev.pc_progif),
-                        os_driver: PropertyResult::with_val(Some(name)),
+                        os_driver: PropertyResult::with_val(name),
                         ..Default::default()
                     },
                 ));
