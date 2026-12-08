@@ -74,7 +74,7 @@ impl RegistryProperty {
 
     fn from_sz(buffer: Vec<u8>) -> RegistryProperty {
         let sz = buffer
-            .chunks_exact(2)
+            .as_chunks::<2>().0.iter()
             .map(|w| u16::from_le_bytes([w[0], w[1]]))
             .take_while(|u| *u != 0)
             .filter_map(|u| char::from_u32(u as u32))
@@ -87,7 +87,7 @@ impl RegistryProperty {
         let mut strings = Vec::new();
 
         let mut stream = buffer
-            .chunks_exact(2)
+            .as_chunks::<2>().0.iter()
             .map(|w| u16::from_le_bytes([w[0], w[1]]));
 
         loop {
