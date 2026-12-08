@@ -183,6 +183,7 @@ Crate feature | Default | Description
 # Change log
 
 ### 0.5.0
+- Rust version increased to 1.90
 - Added PCI enumerator for illumos (`IllumosDevInfoPciEnumerator`, based on `libdevinfo`)
 - Added PCI enumerator for Oracle Solaris (`SolarisDevInfoPciEnumerator`, sharing the illumos `libdevinfo` implementation)
 - Added PCI enumerator for Haiku (`HaikuPciEnumerator`, based on the device manager and the `poke` driver)
