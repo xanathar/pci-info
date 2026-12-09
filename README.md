@@ -182,6 +182,9 @@ Crate feature | Default | Description
 
 # Change log
 
+### 0.5.2
+- Fixed LinuxProcFsPciEnumerator reporting every device as segment 0000 on systems with multiple PCI segments
+
 ### 0.5.1
 - Updated dependencies
 
@@ -192,7 +195,7 @@ Crate feature | Default | Description
 - Added PCI enumerator for Haiku (`HaikuPciEnumerator`, based on the device manager and the `poke` driver)
 - Added PCI enumerator for DragonFly BSD (`DragonFlyBsdDevPciEnumerator`, sharing the FreeBSD `/dev/pci` implementation)
 - `FreeBsdDevPciEnumerator` now reports `None` instead of an empty string as the OS driver of devices with no driver attached
-- Fixed LinuxProcFsPciEnumerator reporting every device as segment 0000 on systems with multiple PCI segments
+
 
 ### 0.4.0
 - Fixed #14 (capabilities offset wrong, thanks meithecatte@)
