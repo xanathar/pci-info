@@ -245,8 +245,84 @@ fn parse_device_file(
     Ok(entries)
 }
 
+fn has_nonzero_segment(bus_directories: &[Result<fs::DirEntry, std::io::Error>]) -> bool {
+    bus_directories
+        .iter()
+        .flatten()
+        .filter_map(|d| parse_bus_number(d.file_name()).ok())
+        .any(|b| b.segment() != 0)
+}
+
+fn parse_sysfs_devices(
+    path: PathBuf,
+) -> Result<Vec<Result<DeviceFileEntry, PciInfoError>>, PciInfoError> {
+    let mut entries = fs::read_dir(path)?
+        .map(|d| d.map_err(PciInfoError::from).and_then(parse_sysfs_device))
+        .collect::<Vec<_>>();
+
+    // directory order is arbitrary; keep the output stable
+    entries.sort_by_key(|e| e.as_ref().ok().map(|e| e.location));
+
+    Ok(entries)
+}
+
+fn parse_sysfs_device(device_dir: fs::DirEntry) -> Result<DeviceFileEntry, PciInfoError> {
+    let location = parse_sysfs_location(device_dir.file_name())?;
+    let dir = device_dir.path();
+
+    let read_hex_u16 = |name: &str| -> Result<u16, PciInfoError> {
+        let text = fs::read_to_string(dir.join(name))?;
+        let text = text.trim();
+        u16::from_str_radix(text.trim_start_matches("0x"), 16).map_err(|_| {
+            PciInfoError::ParseError(format!("sysfs {name} is invalid hex: '{text}'").into())
+        })
+    };
+
+    let vendor_id = read_hex_u16("vendor")?;
+    let device_id = read_hex_u16("device")?;
+
+    // same semantics as the `devices` file: 0 or values not fitting a u8 mean no IRQ
+    let irq = fs::read_to_string(dir.join("irq"))
+        .ok()
+        .and_then(|s| s.trim().parse::<u8>().ok())
+        .filter(|irq| *irq != 0);
+
+    let kernel_driver = fs::read_link(dir.join("driver"))
+        .ok()
+        .and_then(|l| l.file_name().map(|n| n.to_string_lossy().into_owned()));
+
+    Ok(DeviceFileEntry {
+        location,
+        vendor_id,
+        device_id,
+        irq,
+        kernel_driver,
+    })
+}
+
+/// Parses a sysfs device directory name, in the `ssss:bb:dd.f` format
+fn parse_sysfs_location(filename: std::ffi::OsString) -> Result<PciLocation, PciInfoError> {
+    let Some(name) = filename.to_str() else {
+        return Err(PciInfoError::ParseError(
+            "device id has invalid code".into(),
+        ));
+    };
+
+    if mask_format(name.as_bytes()) != "hhhh:hh:hh?h" || name.as_bytes()[10] != b'.' {
+        return Err(PciInfoError::ParseError(
+            format!("sysfs device id is invalid format: '{name}'").into(),
+        ));
+    }
+
+    let bus_num = parse_bus_number(name[0..7].into())?;
+    let (slot, func) = parse_slot_and_func(name[8..].into())?;
+
+    PciLocation::with_segment(bus_num.segment(), bus_num.bus(), slot, func)
+}
+
 pub(super) fn enumerate_pci(
     mut path: PathBuf,
+    sysfs_path: Option<PathBuf>,
     read_headers: bool,
     read_extended_headers: bool,
     read_device_file: bool,
@@ -254,16 +330,26 @@ pub(super) fn enumerate_pci(
     path.push("pci");
 
     let mut pi = PciInfo::empty();
-    let bus_directories = fs::read_dir(&path)?;
+    let bus_directories = fs::read_dir(&path)?.collect::<Vec<_>>();
 
-    let dev_file_entries = if read_device_file {
-        parse_device_file(path)
-    } else {
+    let dev_file_entries = if !read_device_file {
         Ok(Vec::new())
+    } else if has_nonzero_segment(&bus_directories) {
+        // The `devices` file encodes only bus, device and function: with devices
+        // outside of segment 0 the locations it reports would be ambiguous, so
+        // the same data is read from sysfs instead.
+        match sysfs_path {
+            Some(sysfs_path) => parse_sysfs_devices(sysfs_path),
+            None => Err(PciInfoError::ValueNotFound(Some(
+                "sysfs directory, needed to read OS data of devices outside PCI segment 0".into(),
+            ))),
+        }
+    } else {
+        parse_device_file(path)
     };
 
     if read_headers {
-        for bus_dir in bus_directories {
+        for bus_dir in bus_directories.into_iter() {
             if let Err(e) = read_bus_directory(bus_dir, &mut pi, read_extended_headers) {
                 pi.push_error(PciDeviceEnumerationError::new(
                     PciDeviceEnumerationErrorImpact::Bus,
@@ -327,4 +413,63 @@ pub(super) fn enumerate_pci(
     }
 
     Ok(pi)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn sysfs_location_parsing() {
+        let loc = parse_sysfs_location("1234:0a:1f.7".into()).unwrap();
+        assert_eq!(
+            loc,
+            PciLocation::with_segment(0x1234, 0x0a, 0x1f, 7).unwrap()
+        );
+
+        // placeholder used in test data paths, see `mask_format`
+        let loc = parse_sysfs_location("0001$00$00.0".into()).unwrap();
+        assert_eq!(loc, PciLocation::with_segment(1, 0, 0, 0).unwrap());
+
+        for bad in [
+            "0000:00:00",
+            "00:00.0",
+            "0000:00:00:0",
+            "0000:00:20.0",
+            "000g:00:00.0",
+        ] {
+            assert!(parse_sysfs_location(bad.into()).is_err(), "{bad}");
+        }
+    }
+
+    // test-data/linux/s390x has devices in segments 0001, 0005 and 1234, all at 00:00.0
+    #[test]
+    fn multiple_segments_without_sysfs() {
+        let path = PathBuf::from("test-data/linux/s390x");
+
+        let pi = enumerate_pci(path.clone(), None, true, true, true).unwrap();
+        let mut found = pi
+            .iter()
+            .map(|d| {
+                let d = d.unwrap();
+                assert!(d.os_driver().is_err());
+                assert!(d.os_irq().is_err());
+                (d.location().unwrap(), d.vendor_id(), d.device_id())
+            })
+            .collect::<Vec<_>>();
+        found.sort();
+
+        let loc = |seg| PciLocation::with_segment(seg, 0, 0, 0).unwrap();
+        assert_eq!(
+            found,
+            [
+                (loc(0x0001), 0x1af4, 0x1041),
+                (loc(0x0005), 0x1af4, 0x1044),
+                (loc(0x1234), 0x8086, 0x10d3),
+            ]
+        );
+
+        // the devices file alone cannot tell the segments apart
+        assert!(enumerate_pci(path, None, false, false, true).is_err());
+    }
 }
