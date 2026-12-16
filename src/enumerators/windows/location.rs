@@ -1,16 +1,14 @@
 //! Decoding of the PCI location reported by Windows device properties.
-//!
-//! Kept free of Windows APIs so it can be unit tested on any host.
 
 use crate::{PciInfoError, PciLocation};
 
-/// Windows packs the PCI segment above the bus number in `SPDRP_BUSNUMBER`.
+/// `SPDRP_BUSNUMBER` of a PCI function is `(segment << 8) | bus`.
 const BUS_NUMBER_SEGMENT_SHIFT: u32 = 8;
 /// `SPDRP_ADDRESS` of a PCI function is `(device << 16) | function`.
 const ADDRESS_DEVICE_SHIFT: u32 = 16;
 
 /// Decodes the numeric `SPDRP_BUSNUMBER` and `SPDRP_ADDRESS` properties.
-pub(crate) fn decode_pci_location(
+pub(super) fn decode_pci_location(
     bus_number: u32,
     address: u32,
 ) -> Result<PciLocation, PciInfoError> {
@@ -30,7 +28,7 @@ pub(crate) fn decode_pci_location(
 
 /// Parses `SPDRP_LOCATION_INFORMATION`, either `PCI bus B, device D, function F`
 /// or `PCI segment S bus B, device D, function F`.
-pub(crate) fn parse_location_information(sloc: &str) -> Result<PciLocation, PciInfoError> {
+pub(super) fn parse_location_information(sloc: &str) -> Result<PciLocation, PciInfoError> {
     let unrecognized =
         || PciInfoError::ParseError(format!("Unrecognized pci location '{sloc}'").into());
     let numbers = sloc

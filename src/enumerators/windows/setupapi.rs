@@ -10,7 +10,7 @@ use windows::Win32::Foundation::HWND;
 use windows::Win32::System::Registry::*;
 
 use super::common::*;
-use crate::enumerators::windows_location::{decode_pci_location, parse_location_information};
+use super::location::{decode_pci_location, parse_location_information};
 use crate::PciDeviceEnumerationError;
 use crate::PciLocation;
 use crate::{pci_info::PciInfo, PciInfoError};
