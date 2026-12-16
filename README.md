@@ -158,7 +158,7 @@ LinuxProcFsPciEnumerator(SkipNoncommonHeaders)<sup>5</sup> | Linux   | ✅ | ✅
 LinuxProcFsPciEnumerator(Exhaustive)<sup>5</sup>           | Linux   | ✅ | ✅<sup>2</sup> | ✅ | ✅ | ✅ | ✅ | ✅
 SolarisDevInfoPciEnumerator                    | Solaris | ✅ | ✅<sup>2</sup> | ✅ | ✅ | ✅ | ❌ | ✅
 MacOsIoKitPciEnumerator<sup>3</sup>            | macOS   | ✅ | ⚠️<sup>1, 2</sup> | ✅ | ✅ | ✅ | ❌ | ❌
-WindowsSetupApiPciEnumerator                   | Windows | ✅ | ⚠️<sup>1, 2</sup> | ✅ | ✅ | ✅ | ❌ | ❌
+WindowsSetupApiPciEnumerator                   | Windows | ✅ | ⚠️<sup>7</sup> | ✅ | ✅ | ✅ | ❌ | ❌
 WindowsWmiPciEnumerator<sup>4</sup>            | Windows | ✅ | ❌ | ✅ | ✅ | ✅ | ❌ | ❌
 
 Notes:
@@ -168,6 +168,7 @@ Notes:
 - (4) = Usage of the `WindowsWmiPciEnumerator` requires enabling the optional `enum_win32_wmi` feature.
 - (5) = This enumerator can also run on a copy of the `proc` file system to perform offline enumeration for tests or forensics.
 - (6) = Revision, PCI subsystem and PCI headers are read through the `/dev/misc/poke` driver, and only for devices in PCI domain 0.
+- (7) = The PCI location, including the segment, is read from `SPDRP_BUSNUMBER` and `SPDRP_ADDRESS`. Only if those are unavailable is the human readable `SPDRP_LOCATION_INFORMATION` string parsed; if that string has no segment (`PCI bus B, device D, function F`), segment 0 is assumed.
 
 # Features
 

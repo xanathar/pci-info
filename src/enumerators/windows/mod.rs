@@ -7,6 +7,8 @@ mod wmi;
 
 #[cfg(target_os = "windows")]
 mod common;
+#[cfg(target_os = "windows")]
+mod location;
 
 /// A PCI Enumerator for Windows that uses
 /// [SetupAPI](https://learn.microsoft.com/en-us/windows-hardware/drivers/install/setupapi)
