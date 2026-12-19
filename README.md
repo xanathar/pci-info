@@ -183,6 +183,9 @@ Crate feature | Default | Description
 
 # Change log
 
+### 0.5.3
+- Fixed WindowsSetupApiPciEnumerator reporting every device as segment 0000 on systems with multiple PCI segments (thanks Piotr Ciunel)
+
 ### 0.5.2
 - Fixed LinuxProcFsPciEnumerator reporting every device as segment 0000 on systems with multiple PCI segments
 
